@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traffic Racer</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:#222;
+    font-family:Arial,sans-serif;
+}
+
+canvas{
+    display:block;
+    margin:auto;
+    background:#555;
+}
+
+#score{
+    position:absolute;
+    top:20px;
+    left:20px;
+    color:white;
+    font-size:28px;
+    font-weight:bold;
+}
+
+#gameOver{
+    display:none;
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    text-align:center;
+    color:white;
+}
+
+button{
+    font-size:22px;
+    padding:10px 20px;
+    margin:5px;
+}
+
+#mobile{
+    position:absolute;
+    bottom:20px;
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    padding:0 30px;
+    box-sizing:border-box;
+}
+
+@media(min-width:900px){
+#mobile{
+display:none;
+}
+}
+</style>
+
+</head>
+<body>
+
+<div id="score">0</div>
+
+<div id="gameOver">
+<h1>💥 Game Over</h1>
+<button onclick="location.reload()">Restart</button>
+</div>
+
+<canvas id="game"></canvas>
+
+<div id="mobile">
+<button id="left">⬅️</button>
+<button id="right">➡️</button>
+</div>
+
+<script>
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+canvas.width=400;
+canvas.height=700;
+
+const player={
+x:175,
+y:580,
+w:50,
+h:90,
+speed:7
+};
+
+let score=0;
+const scoreBox=document.getElementById("score")
+let cars=[];
+let over=false;
+
+const lanes=[45,125,205,285];
+
+function spawnCar(){
+
+cars.push({
+x:lanes[Math.floor(Math.random()*lanes.length)],
+y:-100,
+w:50,
+h:90,
+speed:4+Math.random()*4
+});
+
+}
+
+setInterval(()=>{
+if(!over)spawnCar();
+},700);
+
+const keys={};
+
+addEventListener("keydown",(e)=>{
+keys[e.key]=true;
+});
+
+addEventListener("keyup",(e)=>{
+keys[e.key]=false;
+});
+
+left.onpointerdown=()=>keys["ArrowLeft"]=true;
+left.onpointerup=()=>keys["ArrowLeft"]=false;
+
+right.onpointerdown=()=>keys["ArrowRight"]=true;
+right.onpointerup=()=>keys["ArrowRight"]=false;
+
+function gamepad(){
+
+const gp=navigator.getGamepads()[0];
+
+if(!gp)return;
+
+if(gp.axes[0]<-0.3)
+player.x-=player.speed;
+
+if(gp.axes[0]>0.3)
+player.x+=player.speed;
+
+}
+
+function collision(a,b){
+
+return a.x<b.x+b.w &&
+a.x+a.w>b.x &&
+a.y<b.y+b.h &&
+a.y+a.h>b.y;
+
+}
+
+function drawRoad(){
+
+ctx.fillStyle="#444";
+ctx.fillRect(0,0,400,700);
+
+ctx.strokeStyle="white";
+ctx.lineWidth=6;
+
+for(let i=-50;i<800;i+=70){
+
+ctx.beginPath();
+ctx.moveTo(200,i+(score%70));
+ctx.lineTo(200,i+40+(score%70));
+ctx.stroke();
+
+}
+
+}
+
+function drawPlayer(){
+
+ctx.fillStyle="deepskyblue";
+ctx.fillRect(player.x,player.y,player.w,player.h);
+
+}
+
+function drawCars(){
+
+ctx.fillStyle="red";
+
+for(let car of cars){
+
+ctx.fillRect(car.x,car.y,car.w,car.h);
+
+car.y+=car.speed;
+
+if(collision(player,car)){
+over=true;
+gameOver.style.display="block";
+}
+
+}
+
+cars=cars.filter(c=>c.y<800);
+
+}
+
+function loop(){
+
+if(over)return;
+
+if(keys["ArrowLeft"]||keys["a"])
+player.x-=player.speed;
+
+if(keys["ArrowRight"]||keys["d"])
+player.x+=player.speed;
+
+gamepad();
+
+player.x=Math.max(35,Math.min(315,player.x));
+
+score++;
+
+scoreBox.innerHTML=score;
+
+drawRoad();
+drawCars();
+drawPlayer();
+
+requestAnimationFrame(loop);
+
+}
+
+loop();
+
+</script>
+
+</body>
+</html>
